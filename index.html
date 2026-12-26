@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACUMEN ACADEMY PHYSICS 111</title>
+<title>PRIME SCHOLARS TUTORIAL | PRE-JAMB TEST</title>
 <style>
   :root{
     --fs:18;
@@ -247,20 +247,33 @@
     #timer{ font-size:1.05rem; min-width:76px; }
     #jumpgrid{ grid-template-columns:repeat(auto-fill, minmax(40px, 1fr)); }
   }
+
+  /* ---------- Pre-JAMB additions ---------- */
+  .elective{ margin:18px 0 4px; padding:14px 16px; border:2px solid var(--line); border-radius:6px; background:var(--paper); }
+  .el-title{ font-weight:700; margin-bottom:10px; }
+  .el-row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .el-opt{ flex:1; min-width:140px; display:flex; align-items:center; gap:10px; padding:12px 14px; border:2px solid var(--line); border-radius:5px; background:#fff; cursor:pointer; font-size:1.05rem; min-height:48px; }
+  .el-opt input{ width:20px; height:20px; accent-color:var(--accent); }
+  .el-opt:has(input:checked){ border-color:var(--accent); background:#eaf2ee; font-weight:700; }
+  #el-note{ margin-top:10px; font-size:0.9rem; color:var(--muted); }
+  .subj-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .stab{ flex:1; min-width:70px; font-family:inherit; font-size:0.9rem; padding:9px 8px; border:2px solid var(--line); background:#fff; border-radius:5px; cursor:pointer; min-height:42px; color:var(--ink); }
+  .stab.active{ background:var(--accent); color:#fff; border-color:var(--accent); font-weight:bold; }
+  .passage{ background:#faf7ee; border:1px solid var(--line); border-left:4px solid var(--accent-2); padding:14px 16px; margin:0 0 16px; font-size:1rem; line-height:1.6; border-radius:3px; }
 </style>
 </head>
 <body>
 
 <header>
   <div>
-    <h1>ACUMEN ACADEMY · PHYSICS 111</h1>
-    <div class="sub">50 Questions · Introduction to Physics and Chapter 1</div>
+    <h1>PRIME SCHOLARS TUTORIAL · PRE-JAMB TEST</h1>
+    <div class="sub">50 Questions · 20 Minutes · English, Physics, Chemistry + Biology or Mathematics</div>
   </div>
   <div class="hdr-right">
     <button class="hbtn" id="font-dec" title="Smaller text" aria-label="Decrease text size">A−</button>
     <button class="hbtn" id="font-inc" title="Larger text" aria-label="Increase text size">A+</button>
     <button class="hbtn" id="calc-toggle">🖩 Calculator</button>
-    <div id="timer">03:00</div>
+    <div id="timer">20:00</div>
   </div>
 </header>
 
@@ -269,14 +282,23 @@
   <div id="start-screen">
     <h2>Before you begin</h2>
     <ul>
-      <li>50 questions on Physics 111: the nature of physics, standards and SI units, dimensions and dimensional analysis, unit conversion, density, models of matter, order of magnitude, significant figures and rounding.</li>
-      <li>The clock shows <strong>3 minutes</strong>, but it <strong>counts down faster than normal</strong>, so work quickly. The exam submits itself when it reaches zero.</li>
+      <li>50 questions based on the <strong>JAMB UTME 2027 syllabus</strong>: Use of English, Physics, Chemistry and your fourth subject (Biology or Mathematics, chosen below).</li>
+      <li>You have <strong>20 minutes</strong>. The clock runs at normal speed and the exam submits itself when it reaches zero.</li>
+      <li>Use the subject buttons at the top of the exam to move between subjects. You can also jump to any question number.</li>
       <li>A <strong>scientific calculator</strong> is built in. Tap <strong>🖩 Calculator</strong> at the top to open or close it.</li>
       <li>Use <strong>A−</strong> and <strong>A+</strong> at the top to make the text smaller or bigger.</li>
-      <li>You will not be told whether an answer is right or wrong. You can jump between questions and change answers before submitting.</li>
+      <li>You will not be told whether an answer is right or wrong. You can change answers before you submit.</li>
       <li>Your result goes straight to your tutor. You will <strong>not</strong> see your score on screen.</li>
       <li>Each name can take this exam <strong>only once</strong>. Do not refresh or close the page after you start.</li>
     </ul>
+    <div class="elective">
+      <div class="el-title">Choose your fourth subject</div>
+      <div class="el-row">
+        <label class="el-opt"><input type="radio" name="elective" value="biology"><span>Biology</span></label>
+        <label class="el-opt"><input type="radio" name="elective" value="mathematics"><span>Mathematics</span></label>
+      </div>
+      <div id="el-note">Everyone writes Use of English, Physics and Chemistry.</div>
+    </div>
     <div class="name-box">
       <label for="student-name">Enter your full name to begin</label>
       <input id="student-name" type="text" maxlength="60" autocomplete="name" placeholder="e.g. Adebayo Tunde">
@@ -286,6 +308,7 @@
   </div>
 
   <div id="exam-screen" class="hidden">
+    <div class="subj-tabs" id="subj-tabs"></div>
     <div class="progress-bar">
       <span id="answered-count">0 of 50 answered</span>
       <span id="q-position">Question 1 of 50</span>
@@ -294,6 +317,7 @@
 
     <div class="q-card">
       <div class="q-tag" id="q-tag"></div>
+      <div class="passage hidden" id="q-passage"></div>
       <p class="q-text" id="q-text"></p>
       <div id="opts"></div>
       <div id="saved-note"></div>
@@ -321,7 +345,7 @@
 
 </main>
 
-<footer>ACUMEN ACADEMY · PHYSICS 111 · Timed practice · Answers are not disclosed during or after the exam.</footer>
+<footer>PRIME SCHOLARS TUTORIAL · PRE-JAMB TEST · Timed practice · Answers are not disclosed during or after the exam.</footer>
 
 <!-- Calculator -->
 <div id="calc" class="hidden" role="dialog" aria-label="Scientific calculator">
@@ -335,82 +359,101 @@
 </div>
 
 <script>
+const EXAM_MINUTES = 20;   // 20 minutes
+const TIME_SPEED = 1;       // 1 = normal speed clock
+
 /* =====================================================================
-   QUESTION BANK
-   Format: [topic, question, [CORRECT, wrong, wrong, wrong]]
-   The correct answer is always written first here; options are shuffled
-   when the page loads so the position of the right answer is random.
+   QUESTION BANK  (JAMB UTME 2027 syllabus topics)
+   Format: [topic, question, [CORRECT, wrong, wrong, wrong], optionalPassageKey]
+   The correct answer is always written first here. Options are shuffled
+   when the exam starts, so the position of the right answer is random.
+   Every student gets: English 14 + Physics 12 + Chemistry 12 + one of
+   Biology 12 or Mathematics 12 = 50 questions.
    ===================================================================== */
-const EXAM_MINUTES = 3;
-const TIME_SPEED = 1.5;   // clock runs this many times faster than real time (1 = normal)
+const PASSAGES = {
+  ade: "<b>Read the passage and answer questions 1 to 3.</b><br>Ade wakes at five every morning to sweep the compound and fetch water before going to school. His mother sells vegetables at the roadside market, and she often tells him that hard work is the only inheritance she can leave him. Although the family is poor, Ade is never late for class, and his teachers praise his discipline. Last term he came first in his class and the headmaster announced it at assembly. Ade simply smiled, thanked everyone and went back to his seat."
+};
 
-const RAW = [
-// ---------- Nature of physics, classical vs modern ----------
-["Nature of Physics","Which branches of classical physics were developed mainly in the latter part of the 19th century, once apparatus for controlled experiments became available?",["Thermodynamics, optics and electromagnetism","Mechanics only","Relativity and quantum mechanics","Mechanics and relativity"]],
-["Nature of Physics","Newtonian mechanics gives correct predictions only when the objects involved are:",["Moving slowly compared with the speed of light","Moving at speeds close to the speed of light","Of atomic size","At rest"]],
-["Nature of Physics","Which statement correctly describes modern physics?",["It began near the end of the 19th century to explain phenomena classical physics could not, and includes relativity and quantum mechanics","It is the physics developed before 1900, led by Newton","It consists only of thermodynamics and optics","It removed the need for experiments by relying on theory alone"]],
-["Nature of Physics","When an experiment disagrees with an established theory, the usual scientific response is to:",["Modify the theory, perhaps limiting its range or seeking a more general one","Discard the experiment because theory is always right","Treat the theory as a permanent, unchangeable law","Conclude that mathematics cannot describe nature"]],
-["Nature of Physics","Which statement best describes the role of mathematics in physics?",["It is the language in which laws are expressed and the bridge between theory and experiment","It is needed only to record experimental readings","It is a substitute for experiment","It is used only in classical mechanics"]],
-["Nature of Physics","Which pair of statements about special relativity is correct?",["The speed of light is the upper limit for the speed of an object, and mass and energy are related","Space and time are absolute, and mass and energy are unrelated","Objects can exceed the speed of light given enough energy, and mass is conserved separately from energy","It applies only to objects moving slowly, and it leaves the concepts of space and time unchanged"]],
+const BANK = {
 
-// ---------- Standards and SI ----------
-["Measurement & SI Units","Which of the following is NOT a required characteristic of a good standard of measurement?",["It may change slowly with time","It is readily accessible","It gives the same result for anyone anywhere","It has a property that can be measured reliably"]],
-["Measurement & SI Units","The Système International (SI) was agreed upon by an international committee in:",["1960","1900","1945","1987"]],
-["Measurement & SI Units","Which of these SI base quantities is NOT one of the three basic quantities used in mechanics?",["Electric current","Length","Mass","Time"]],
-["Measurement & SI Units","How many fundamental quantities, each with its own SI base unit, are listed in the lecture?",["7","3","5","9"]],
-["Measurement & SI Units","Which of the following is a derived quantity rather than a fundamental one?",["Acceleration","Luminous intensity","Amount of substance","Temperature"]],
-["Measurement & SI Units","The standard of time, the second, is defined in terms of:",["The oscillation of radiation from a cesium atom","The rotation of the Earth about its axis","The swing of a pendulum one metre long","The orbital period of the Moon"]],
-["Measurement & SI Units","The metre is defined as:",["The distance travelled by light in a vacuum during a given time","The length of a platinum rod kept at a standards laboratory","One ten-millionth of the distance from the equator to the pole along a meridian on Earth's surface","The distance covered by a pendulum swinging once per second"]],
-["Measurement & SI Units","In the US customary system, the unit of mass is the:",["Slug","Pound-foot","Foot","Kilogram"]],
+english: [
+["Comprehension","According to the passage, Ade's mother believes that",["hard work is the best thing she can leave her son","poor people can never succeed","Ade should leave school and sell vegetables","the teachers should praise Ade more"],"ade"],
+["Comprehension","From the passage, Ade can be described as",["disciplined and humble","proud and lazy","careless and rude","rich and generous"],"ade"],
+["Comprehension","The word <u>discipline</u> as used in the passage most nearly means",["self-control and orderly behaviour","punishment for wrongdoing","a subject taught in school","fear of one's teachers"],"ade"],
+["Lexis and Structure","Choose the option nearest in meaning to the underlined word: The manager was <u>reluctant</u> to sign the agreement.",["unwilling","eager","ready","pleased"]],
+["Lexis and Structure","Choose the option nearest in meaning to the underlined word: The farm produced an <u>abundant</u> harvest this year.",["plentiful","poor","small","late"]],
+["Lexis and Structure","Choose the option opposite in meaning to the underlined word: The speaker's explanation was <u>obscure</u>.",["clear","vague","hidden","long"]],
+["Lexis and Structure","Choose the option that best completes the sentence: The list of names ____ on the notice board.",["is","are","were","have been"]],
+["Lexis and Structure","Choose the option that best completes the sentence: Neither the teacher nor the students ____ present at the meeting.",["were","was","is","has been"]],
+["Lexis and Structure","Choose the correct question tag: She can swim, ____?",["can't she","can she","doesn't she","isn't she"]],
+["Lexis and Structure","Choose the option that best completes the sentence: If I ____ you, I would apologise to him.",["were","am","was","will be"]],
+["Lexis and Structure","In the expression <i>the cat is out of the bag</i>, the idiom means that",["a secret has been revealed","an animal has escaped","a problem has been solved","a plan has failed"]],
+["Lexis and Structure","The sentence <i>The wind whispered through the trees</i> contains an example of",["personification","simile","hyperbole","irony"]],
+["Oral Forms","Choose the word that rhymes with <u>light</u>.",["write","wait","lift","late"]],
+["Oral Forms","Choose the word that has the same vowel sound as the one in <i>sheep</i>.",["leap","ship","step","shop"]]
+],
 
-// ---------- Prefixes and conversions ----------
-["Prefixes & Conversion","1 µg (one microgram) is equal to how many kilograms?",["10<sup>−9</sup> kg","10<sup>−6</sup> kg","10<sup>−3</sup> kg","10<sup>−12</sup> kg"]],
-["Prefixes & Conversion","A length of 2.5 Gm (gigametres) is equal to how many millimetres?",["2.5 × 10<sup>12</sup> mm","2.5 × 10<sup>6</sup> mm","2.5 × 10<sup>9</sup> mm","2.5 × 10<sup>15</sup> mm"]],
-["Prefixes & Conversion","Using 1 mile = 1609 m, a speed of 60.0 mi/h is equal to:",["26.8 m/s","96.5 m/s","2.68 m/s","37.3 m/s"]],
-["Prefixes & Conversion","Given that 1 in. = 2.54 cm exactly, what is 1 in<sup>3</sup> in cm<sup>3</sup>?",["16.4 cm<sup>3</sup>","6.45 cm<sup>3</sup>","2.54 cm<sup>3</sup>","7.62 cm<sup>3</sup>"]],
-["Prefixes & Conversion","An acceleration of 9.8 m/s<sup>2</sup> expressed in km/h<sup>2</sup> is closest to:",["1.27 × 10<sup>5</sup> km/h<sup>2</sup>","3.53 × 10<sup>1</sup> km/h<sup>2</sup>","1.27 × 10<sup>8</sup> km/h<sup>2</sup>","2.72 × 10<sup>−3</sup> km/h<sup>2</sup>"]],
+physics: [
+["Measurements and Units","Which of the following is a derived unit?",["newton","kilogram","kelvin","ampere"]],
+["Scalars and Vectors","A force of 10 N acts at 30° to the horizontal. Its horizontal component is",["8.66 N","5.0 N","10 N","17.3 N"]],
+["Motion","A car starts from rest and accelerates uniformly at 2 m/s<sup>2</sup>. Its velocity after 5 s is",["10 m/s","2.5 m/s","7 m/s","25 m/s"]],
+["Motion","A body of mass 3 kg moves with a velocity of 4 m/s. Its momentum is",["12 kg m/s","7 kg m/s","1.3 kg m/s","48 kg m/s"]],
+["Work, Energy and Power","A load of 50 N is lifted through 4 m in 5 s. The power developed is",["40 W","250 W","10 W","1000 W"]],
+["Pressure","What is the pressure due to water at a depth of 2 m? (density of water = 1000 kg/m<sup>3</sup>, g = 10 m/s<sup>2</sup>)",["20 000 Pa","2 000 Pa","200 Pa","200 000 Pa"]],
+["Temperature and Its Measurement","A temperature of 27 °C is equal to",["300 K","246 K","27 K","327 K"]],
+["Quantity of Heat","How much heat is needed to raise the temperature of 2 kg of water by 10 °C? (specific heat capacity of water = 4200 J/kg/K)",["84 000 J","8 400 J","42 000 J","840 000 J"]],
+["Waves","A wave has a frequency of 50 Hz and a wavelength of 4 m. Its speed is",["200 m/s","12.5 m/s","54 m/s","0.08 m/s"]],
+["Refraction of Light","The critical angle of a medium is the angle of incidence in the denser medium for which the angle of refraction is",["90°","0°","45°","180°"]],
+["Current Electricity","A 12 V battery drives a current through a 4 Ω resistor. The current is",["3 A","48 A","0.33 A","8 A"]],
+["Electrical Energy and Power","An electric heater rated 2 kW is used for 3 hours. The energy consumed is",["6 kWh","1.5 kWh","5 kWh","0.67 kWh"]]
+],
 
-// ---------- Density ----------
-["Density","The density of aluminum is 2.70 × 10<sup>3</sup> kg/m<sup>3</sup>. Expressed in g/cm<sup>3</sup> this is:",["2.70 g/cm<sup>3</sup>","2 700 g/cm<sup>3</sup>","0.270 g/cm<sup>3</sup>","27.0 g/cm<sup>3</sup>"]],
-["Density","Iron has a density of 7.86 × 10<sup>3</sup> kg/m<sup>3</sup>. What is the mass of 500 cm<sup>3</sup> of iron?",["3.93 kg","39.3 kg","0.393 kg","3 930 kg"]],
-["Density","Two machine cams, one of aluminum and one of iron, have exactly the same mass. Which statement is true?",["The aluminum cam is larger because aluminum is less dense","The iron cam is larger because iron is denser","Both cams have the same size","The larger cam is the one with the greater density"]],
-["Density","A solid gold cube of side 2.0 cm is made. Taking the density of gold as 19.3 g/cm<sup>3</sup>, its mass is about:",["154 g","38.6 g","77.2 g","19.3 g"]],
-["Density","A solid sphere of radius 2.0 cm has a mass of 300 g. Its density is closest to that of:",["Copper (8.92 × 10<sup>3</sup> kg/m<sup>3</sup>)","Iron (7.86 × 10<sup>3</sup> kg/m<sup>3</sup>)","Lead (11.3 × 10<sup>3</sup> kg/m<sup>3</sup>)","Aluminum (2.70 × 10<sup>3</sup> kg/m<sup>3</sup>)"]],
+chemistry: [
+["Separation of Mixtures","Pure water can be obtained from sea water by",["distillation","filtration","sublimation","decantation"]],
+["Chemical Combination","How many moles are present in 36 g of water? (H = 1, O = 16)",["2 mol","0.5 mol","4 mol","18 mol"]],
+["Kinetic Theory and Gas Laws","At s.t.p., the volume occupied by 2 moles of a gas is",["44.8 dm<sup>3</sup>","22.4 dm<sup>3</sup>","11.2 dm<sup>3</sup>","67.2 dm<sup>3</sup>"]],
+["Atomic Structure and Bonding","An atom has atomic number 11 and mass number 23. The number of neutrons in the atom is",["12","11","23","34"]],
+["Atomic Structure and Bonding","The bond formed when sodium reacts with chlorine to form sodium chloride is",["ionic","covalent","metallic","dative"]],
+["Air","The percentage of oxygen in dry air is approximately",["21%","78%","1%","50%"]],
+["Water","Temporary hardness of water is caused by the presence of",["calcium hydrogencarbonate","calcium sulphate","sodium chloride","potassium nitrate"]],
+["Acids, Bases and Salts","The pH of a 0.001 mol/dm<sup>3</sup> solution of hydrochloric acid is",["3","1","11","0.001"]],
+["Oxidation and Reduction","The oxidation number of manganese in KMnO<sub>4</sub> is",["+7","+2","+4","+6"]],
+["Electrolysis","During electrolysis, reduction takes place at the",["cathode","anode","electrolyte","salt bridge"]],
+["Organic Compounds","The general formula of the alkenes is",["C<sub>n</sub>H<sub>2n</sub>","C<sub>n</sub>H<sub>2n+2</sub>","C<sub>n</sub>H<sub>2n−2</sub>","C<sub>n</sub>H<sub>n</sub>"]],
+["Non-Metals and Their Compounds","Which of the following gases turns limewater milky?",["carbon dioxide","hydrogen","oxygen","ammonia"]]
+],
 
-// ---------- Dimensions and dimensional analysis ----------
-["Dimensions","The dimensions of density (mass per unit volume) are:",["M/L<sup>3</sup>","ML<sup>3</sup>","L<sup>3</sup>/M","M/L<sup>2</sup>"]],
-["Dimensions","Using F = ma, the dimensions of force are:",["ML/T<sup>2</sup>","ML<sup>2</sup>/T<sup>2</sup>","M/(LT<sup>2</sup>)","ML/T"]],
-["Dimensions","Which of these equations is dimensionally correct? (x = position, v<sub>0</sub> = initial speed, a = acceleration, t = time)",["x = x<sub>0</sub> + v<sub>0</sub>t + ½at<sup>2</sup>","x = x<sub>0</sub> + v<sub>0</sub> + ½at<sup>2</sup>","x = x<sub>0</sub> + v<sub>0</sub>t + ½at","x = v<sub>0</sub>t<sup>2</sup> + at"]],
-["Dimensions","A spring obeys F = kx. The dimensions of the constant k are:",["M/T<sup>2</sup>","ML/T<sup>2</sup>","ML<sup>2</sup>/T<sup>2</sup>","M/(LT)"]],
-["Dimensions","The period T of a simple pendulum is of the form T = k l<sup>a</sup> g<sup>b</sup>, where l is length, g is free-fall acceleration and k is a dimensionless constant. Dimensional analysis gives:",["a = ½, b = −½","a = −½, b = ½","a = 1, b = −1","a = ½, b = ½"]],
-["Dimensions","A particle moves with uniform speed v in a circle of radius r. If its acceleration is a ∝ r<sup>m</sup>v<sup>n</sup>, dimensional analysis gives:",["m = −1, n = 2","m = 1, n = 2","m = −2, n = 1","m = −1, n = 1"]],
-["Dimensions","Which of the following is a genuine limitation of dimensional analysis?",["It cannot determine dimensionless numerical factors such as the ½ in x = ½at<sup>2</sup>","It cannot be used to check whether an equation is dimensionally consistent","It works only for equations involving length","It requires the units to be SI units"]],
-["Dimensions","A student writes the kinetic energy of a body as KE = mv. Which statement correctly explains why this cannot be right?",["mv has dimensions ML/T, whereas energy has dimensions ML<sup>2</sup>/T<sup>2</sup>","mv has no dimensions at all","Energy must always be written with a numerical factor of ½","Mass and speed can never appear in the same equation"]],
-["Dimensions","If work is W = Fd, the dimensions of power (work per unit time) are:",["ML<sup>2</sup>/T<sup>3</sup>","ML<sup>2</sup>/T<sup>2</sup>","ML/T<sup>3</sup>","ML/T<sup>2</sup>"]],
-["Dimensions","Which statement about symbols and dimensions follows the lecture's convention?",["Dimensions are written as capital, non-italic letters in square brackets, while algebraic symbols are italicized","Dimensions are italicized and algebraic symbols are capitals in brackets","Every quantity has exactly one symbol that must always be used","The symbol used in an equation is always the symbol for its dimension"]],
+biology: [
+["Living Organisms","Which of the following is found in plant cells but not in animal cells?",["a cell wall made of cellulose","a nucleus","a mitochondrion","a ribosome"]],
+["Living Organisms","The correct order of the levels of organisation in a many-celled organism is",["cell, tissue, organ, system","cell, organ, tissue, system","tissue, cell, system, organ","organ, tissue, cell, system"]],
+["Evolution Among Organisms","Which of the following belongs to the Kingdom Fungi?",["mushroom","<i>Amoeba</i>","<i>Spirogyra</i>","fern"]],
+["Internal Structure of Plant and Mammal","The tissue that carries water and mineral salts up a plant is the",["xylem","phloem","cambium","epidermis"]],
+["Nutrition","Iodine solution turns blue-black in the presence of",["starch","protein","glucose","fat"]],
+["Transport","The blood vessel that carries oxygenated blood from the lungs to the heart is the",["pulmonary vein","pulmonary artery","aorta","vena cava"]],
+["Respiration","Glycolysis takes place in the",["cytoplasm","mitochondrion","nucleus","ribosome"]],
+["Excretion","The functional unit of the mammalian kidney is the",["nephron","neurone","nephridium","alveolus"]],
+["Reproduction","Fertilisation in mammals normally takes place in the",["oviduct","uterus","ovary","vagina"]],
+["Factors Affecting Distribution","The instrument used to measure humidity is the",["hygrometer","rain gauge","Secchi disc","thermometer"]],
+["Heredity","In a cross between two heterozygous parents (Tt × Tt), the phenotypic ratio of the offspring is",["3 : 1","1 : 1","1 : 2 : 1","9 : 3 : 3 : 1"]],
+["Humans and Environment","Malaria is transmitted by the",["female <i>Anopheles</i> mosquito","male <i>Anopheles</i> mosquito","tsetse fly","housefly"]]
+],
 
-// ---------- Significant figures and rounding ----------
-["Significant Figures","How many significant figures does the measurement 0.00750 m have?",["3","2","5","6"]],
-["Significant Figures","How many significant figures are in 3.040 × 10<sup>−3</sup> kg?",["4","3","5","2"]],
-["Significant Figures","Multiplying 4.52 m by 1.3 m, the product is correctly reported as:",["5.9 m<sup>2</sup>","5.88 m<sup>2</sup>","6 m<sup>2</sup>","5.876 m<sup>2</sup>"]],
-["Significant Figures","Adding 12.3 cm + 4.567 cm + 0.89 cm, the sum is correctly reported as:",["17.8 cm","17.76 cm","17.757 cm","18 cm"]],
-["Significant Figures","Evaluate (6.20 × 10<sup>3</sup> m) ÷ (2.0 s) and give the answer with the correct number of significant figures:",["3.1 × 10<sup>3</sup> m/s","3.10 × 10<sup>3</sup> m/s","3 × 10<sup>3</sup> m/s","3.100 × 10<sup>3</sup> m/s"]],
-["Significant Figures","Using the rounding rule from the lecture (when the dropped digit is exactly 5, round the retained digit to the nearest even number), 4.65 rounded to two significant figures is:",["4.6","4.7","4.5","5.0"]],
-["Significant Figures","Why is it advised to delay rounding until the final result of a multi-step calculation?",["To avoid the accumulation of rounding errors","Because intermediate values have no uncertainty","Because rounding is not allowed in physics","To keep the number of significant figures as small as possible"]],
+mathematics: [
+["Number Bases","Convert 1101<sub>2</sub> to a number in base ten.",["13","11","15","9"]],
+["Percentages","A trader bought a bag of rice for ₦20,000 and sold it for ₦24,000. His percentage profit is",["20%","4%","16.7%","25%"]],
+["Indices","Evaluate 8<sup>2/3</sup>.",["4","2","16","5.33"]],
+["Logarithms","Evaluate log<sub>2</sub> 32.",["5","4","16","6"]],
+["Sets","If n(A) = 12, n(B) = 9 and n(A ∩ B) = 4, then n(A ∪ B) is",["17","21","13","25"]],
+["Polynomials","Solve the equation x<sup>2</sup> − 5x + 6 = 0.",["x = 2 or x = 3","x = −2 or x = −3","x = 1 or x = 6","x = −1 or x = −6"]],
+["Variation","y varies directly as x. If y = 12 when x = 3, find y when x = 5.",["20","15","36","7.2"]],
+["Progression","Find the 10th term of the arithmetic progression 3, 7, 11, ...",["39","43","40","36"]],
+["Coordinate Geometry","Find the gradient of the line joining the points (1, 2) and (3, 8).",["3","1/3","2","6"]],
+["Trigonometry","In a right-angled triangle, the hypotenuse is 10 cm and one angle is 30°. The side opposite the 30° angle is",["5 cm","8.66 cm","10 cm","17.3 cm"]],
+["Differentiation","If y = 3x<sup>2</sup> + 2x, find dy/dx.",["6x + 2","3x + 2","6x<sup>2</sup> + 2","x<sup>2</sup> + 2x"]],
+["Probability","A fair die is thrown once. The probability of getting a number greater than 4 is",["1/3","1/6","1/2","2/3"]]
+]
 
-// ---------- Order of magnitude and estimation ----------
-["Order of Magnitude","The order of magnitude of 3.9 × 10<sup>7</sup> is:",["10<sup>8</sup>","10<sup>7</sup>","10<sup>6</sup>","10<sup>9</sup>"]],
-["Order of Magnitude","The order of magnitude of 6.0 × 10<sup>−3</sup> is:",["10<sup>−2</sup>","10<sup>−3</sup>","10<sup>−4</sup>","10<sup>−1</sup>"]],
-["Order of Magnitude","Assume a person lives 70 years and breathes about 10 times per minute (take 365 days per year). The order of magnitude of the number of breaths in a lifetime is:",["10<sup>9</sup>","10<sup>8</sup>","10<sup>7</sup>","10<sup>10</sup>"]],
-["Order of Magnitude","A student calculates the speed of a car as 4 × 10<sup>8</sup> m/s. Which result of physics shows this answer cannot be reasonable?",["Special relativity: no object can move faster than the speed of light","Newton's mechanics: speed is limited by the car's mass","Quantum mechanics: speed is quantized","Dimensional analysis: m/s is not a speed unit"]],
-
-// ---------- Models of matter ----------
-["Models of Matter","Which pair correctly matches scientist and contribution?",["J. J. Thomson, 1897, electrons found and atoms shown to have structure; Rutherford, 1911, a central nucleus surrounded by electrons","Rutherford, 1897, discovery of the electron; Thomson, 1911, the central nucleus","Thomson, 1911, quarks; Rutherford, 1897, protons","Rutherford, 1911, uniform sphere of positive charge with electrons inside; Thomson, 1897, the neutron"]],
-["Models of Matter","An atom has 11 protons and 12 neutrons in its nucleus. Its atomic number Z and mass number A are:",["Z = 11, A = 23","Z = 12, A = 23","Z = 23, A = 11","Z = 11, A = 12"]],
-["Models of Matter","A neutron is made of one up quark and two down quarks. Up quarks carry +⅔ and down quarks carry −⅓ of a proton's charge. The net charge of the neutron is:",["0","+1","−1","+⅓"]],
-["Models of Matter","Which set contains only quarks that carry a charge of +⅔ of a proton's charge?",["Up, charmed, top","Down, strange, bottom","Up, down, strange","Charmed, bottom, top"]],
-["Models of Matter","Why do physicists build models of systems such as atoms?",["To predict the behaviour of a system from interactions among its components, or between them and the environment, when direct interaction is not possible","To avoid having to compare predictions with experiment","To replace the need for fundamental laws","To make every quantity dimensionless"]],
-];
+};
 
 /* Build the exam: shuffle the options of every question once per page load */
 function shuffle(arr){
@@ -436,22 +479,41 @@ function planPositions(n){
   }
   return shuffle(Array.from({length:n}, (_, i) => i % 4));
 }
-const PLAN = planPositions(RAW.length);
-const QUESTIONS = RAW.map(([s, q, opts], i) => {
-  const correct = opts[0];
-  const wrong = shuffle(opts.slice(1));
-  const o = [];
-  let w = 0;
-  for(let k = 0; k < opts.length; k++){
-    o.push(k === PLAN[i] ? correct : wrong[w++]);
-  }
-  return { s, q, o, a: PLAN[i] };
-});
-
-const TOTAL = QUESTIONS.length;
+const SUBJECTS = {
+  english:{name:'Use of English', short:'English'},
+  physics:{name:'Physics', short:'Physics'},
+  chemistry:{name:'Chemistry', short:'Chemistry'},
+  biology:{name:'Biology', short:'Biology'},
+  mathematics:{name:'Mathematics', short:'Maths'}
+};
+let QUESTIONS = [];
+let TOTAL = 0;
+let SUBJ_ORDER = [];
+let chosenElective = '';
+function buildExam(elective){
+  SUBJ_ORDER = ['english','physics','chemistry', elective];
+  const raw = [];
+  SUBJ_ORDER.forEach(sk => BANK[sk].forEach(r => raw.push({ sk, topic:r[0], q:r[1], opts:r[2], p:r[3] || null })));
+  const PLAN = planPositions(raw.length);
+  QUESTIONS = raw.map((r, i) => {
+    const correct = r.opts[0];
+    const wrong = shuffle(r.opts.slice(1));
+    const o = [];
+    let w = 0;
+    for(let k = 0; k < r.opts.length; k++){
+      o.push(k === PLAN[i] ? correct : wrong[w++]);
+    }
+    return { sk:r.sk, s: SUBJECTS[r.sk].name + ' · ' + r.topic, q:r.q, o, a:PLAN[i], p: r.p ? PASSAGES[r.p] : null };
+  });
+  TOTAL = QUESTIONS.length;
+  answers = new Array(TOTAL).fill(null);
+}
 const LETTERS = ['A','B','C','D'];
 let current = 0;
-let answers = new Array(TOTAL).fill(null);
+let answers = [];
+document.querySelectorAll('input[name="elective"]').forEach(r => r.addEventListener('change', () => {
+  document.getElementById('el-note').textContent = 'Your test: Use of English, Physics, Chemistry and ' + (r.value === 'biology' ? 'Biology' : 'Mathematics') + '. 50 questions, 20 minutes.';
+}));
 let timeLeft = EXAM_MINUTES * 60;
 let timerInterval = null;
 let startTime = 0;
@@ -480,6 +542,11 @@ document.getElementById('start-btn').addEventListener('click', async () => {
     document.getElementById('student-name').focus();
     return;
   }
+  const elEl = document.querySelector('input[name="elective"]:checked');
+  if(!elEl){
+    err.textContent = 'Please choose Biology or Mathematics as your fourth subject.';
+    return;
+  }
   if(!window.claimName){
     err.textContent = 'Still connecting. Wait a few seconds and tap Start Exam again.';
     return;
@@ -503,6 +570,9 @@ document.getElementById('start-btn').addEventListener('click', async () => {
   examActive = true;
   startScreen.classList.add('hidden');
   examScreen.classList.remove('hidden');
+  chosenElective = elEl.value;
+  buildExam(chosenElective);
+  buildSubjTabs();
   buildJumpGrid();
   renderQuestion();
   startTimer();
@@ -531,13 +601,35 @@ function updateTimerDisplay(){
   const m = Math.floor(timeLeft/60).toString().padStart(2,'0');
   const s = (timeLeft%60).toString().padStart(2,'0');
   timerEl.textContent = `${m}:${s}`;
-  if(timeLeft <= 30){ timerEl.classList.add('warn'); }
+  if(timeLeft <= 60){ timerEl.classList.add('warn'); }
+}
+
+function buildSubjTabs(){
+  const box = document.getElementById('subj-tabs');
+  box.innerHTML = '';
+  SUBJ_ORDER.forEach(sk => {
+    const first = QUESTIONS.findIndex(q => q.sk === sk);
+    const b = document.createElement('button');
+    b.className = 'stab';
+    b.dataset.sk = sk;
+    b.textContent = SUBJECTS[sk].short;
+    b.addEventListener('click', () => { current = first; renderQuestion(); window.scrollTo(0,0); });
+    box.appendChild(b);
+  });
+}
+function updateSubjTabs(){
+  const sk = QUESTIONS[current].sk;
+  document.querySelectorAll('.stab').forEach(b => b.classList.toggle('active', b.dataset.sk === sk));
 }
 
 function renderQuestion(){
   const item = QUESTIONS[current];
   qTag.textContent = item.s;
   qText.innerHTML = `${current+1}. ${item.q}`;
+  const pb = document.getElementById('q-passage');
+  if(item.p){ pb.innerHTML = item.p; pb.classList.remove('hidden'); }
+  else { pb.innerHTML = ''; pb.classList.add('hidden'); }
+  updateSubjTabs();
   optsDiv.innerHTML = '';
   item.o.forEach((opt, idx) => {
     const btn = document.createElement('button');
@@ -603,7 +695,13 @@ function submitExam(){
   submitted = true;
   examActive = false;
   let score = 0;
-  answers.forEach((ans, idx) => { if(ans === QUESTIONS[idx].a) score++; });
+  const bySubject = {};
+  SUBJ_ORDER.forEach(sk => { bySubject[sk] = { score: 0, total: 0 }; });
+  answers.forEach((ans, idx) => {
+    const sk = QUESTIONS[idx].sk;
+    bySubject[sk].total++;
+    if(ans === QUESTIONS[idx].a){ score++; bySubject[sk].score++; }
+  });
   examScreen.classList.add('hidden');
   document.getElementById('calc').classList.add('hidden');
   document.body.classList.remove('calc-open');
@@ -612,7 +710,7 @@ function submitExam(){
   document.getElementById('time-used').textContent = `Time used: ${Math.floor(used/60)}m ${used%60}s`;
   document.getElementById('student-line').textContent = studentName;
   window.scrollTo(0,0);
-  lastPayload = { name: studentName, score: score, total: TOTAL, timeUsed: used };
+  lastPayload = { name: studentName, score: score, total: TOTAL, timeUsed: used, elective: chosenElective, subjects: bySubject };
   sendResult(true);
 }
 
@@ -647,10 +745,10 @@ document.getElementById('retry-btn').addEventListener('click', () => sendResult(
 
 /* ---------------- Text size controls ---------------- */
 let fs = 18;
-try{ const saved = parseInt(localStorage.getItem('physics111_fs'),10); if(saved >= 14 && saved <= 28) fs = saved; }catch(e){}
+try{ const saved = parseInt(localStorage.getItem('prejamb_fs'),10); if(saved >= 14 && saved <= 28) fs = saved; }catch(e){}
 function applyFs(){
   document.documentElement.style.setProperty('--fs', fs);
-  try{ localStorage.setItem('physics111_fs', fs); }catch(e){}
+  try{ localStorage.setItem('prejamb_fs', fs); }catch(e){}
 }
 document.getElementById('font-inc').addEventListener('click', () => { if(fs < 28){ fs += 2; applyFs(); } });
 document.getElementById('font-dec').addEventListener('click', () => { if(fs > 14){ fs -= 2; applyFs(); } });
@@ -815,8 +913,8 @@ updateTimerDisplay();
   /* Separate database nodes for this exam, so names used in the O'Level exam
      do not block students here. These two nodes need the same security rules
      as oLevelNames / oLevelResults. */
-  const NAMES_NODE = 'physics111Names';
-  const RESULTS_NODE = 'physics111Results';
+  const NAMES_NODE = 'preJambNames';
+  const RESULTS_NODE = 'preJambResults';
 
   const db = getDatabase(initializeApp(firebaseConfig));
 
@@ -848,6 +946,8 @@ updateTimerDisplay();
       score: data.score,
       total: data.total,
       timeUsed: data.timeUsed,
+      elective: data.elective,
+      subjects: data.subjects,
       submittedAt: serverTimestamp()
     });
   };
