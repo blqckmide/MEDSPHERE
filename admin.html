@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin | PRIME SCHOLARS PRE-JAMB TEST</title>
+  <title>Admin | ACUMEN ACADEMY TUTORIAL</title>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -52,7 +52,7 @@
     .dot.err { background:var(--red-b); }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.35} }
 
-    .container { max-width:1100px; margin:0 auto; padding:1.5rem 1rem 5rem; }
+    .container { max-width:900px; margin:0 auto; padding:1.5rem 1rem 5rem; }
 
     .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:1.25rem; }
     .stat {
@@ -115,7 +115,7 @@
 <body>
 
 <div class="topbar">
-  <div><span class="logo-med">Prime Scholars</span> <span class="logo-sphere">Tutorial</span></div>
+  <div><span class="logo-med">Acumen Academy</span> <span class="logo-sphere">Tutorial</span></div>
   <div class="admin-pill">Admin</div>
   <div class="live"><span class="dot" id="dot"></span><span id="connText">Connecting…</span></div>
 </div>
@@ -124,12 +124,12 @@
 
   <div class="stats">
     <div class="stat"><div class="stat-label">Students</div><div class="stat-val" id="stCount">0</div></div>
-    <div class="stat"><div class="stat-label">Average</div><div class="stat-val" id="stAvg">–</div></div>
-    <div class="stat"><div class="stat-label">Highest</div><div class="stat-val" id="stMax">–</div></div>
+    <div class="stat"><div class="stat-label">Average mark</div><div class="stat-val" id="stAvg">–</div></div>
+    <div class="stat"><div class="stat-label">Highest mark</div><div class="stat-val" id="stMax">–</div></div>
   </div>
 
   <div class="card">
-    <div class="card-head"><div class="card-head-dot"></div><div class="card-head-title">PRE-JAMB TEST Results</div></div>
+    <div class="card-head"><div class="card-head-dot"></div><div class="card-head-title">100 LEVEL MATHEMATICS CBT Results</div></div>
     <div class="tools">
       <input type="text" id="search" placeholder="Search by name…">
       <select id="sort">
@@ -137,16 +137,11 @@
         <option value="new">Newest first</option>
         <option value="name">Name A–Z</option>
       </select>
-      <select id="elFilter">
-        <option value="all">All students</option>
-        <option value="biology">Biology students</option>
-        <option value="mathematics">Mathematics students</option>
-      </select>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Name</th><th>4th subject</th><th>English</th><th>Physics</th><th>Chemistry</th><th>Bio / Maths</th><th>Total</th><th>%</th><th>Submitted</th></tr></thead>
-        <tbody id="rows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>#</th><th>Name</th><th>Correct</th><th>Marks</th><th>%</th><th>Submitted</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -179,61 +174,55 @@
     $('connText').textContent = on ? 'Live' : 'Offline';
   });
 
-  onValue(ref(db, 'preJambResults'), snap => {
+  onValue(ref(db, 'acumenMath100Results'), snap => {
     const v = snap.val() || {};
     results = Object.keys(v).map(k => ({ id:k, ...v[k] }));
     render();
   }, err => {
     $('dot').className = 'dot err';
     $('connText').textContent = 'No access';
-    $('rows').innerHTML = '<tr><td colspan="10" class="empty">Could not read results. Check your Firebase database rules.</td></tr>';
+    $('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not read results. Check your Firebase database rules.</td></tr>';
   });
 
   $('search').addEventListener('input', render);
   $('sort').addEventListener('change', render);
-  $('elFilter').addEventListener('change', render);
 
   function render() {
     const total = results.length;
     $('stCount').textContent = total;
+    const mk = r => (r.marks != null ? r.marks : (r.score || 0) * 2);
+    const tm = r => r.totalMarks || 100;
     if (total) {
-      const avg = results.reduce((a, r) => a + (r.score || 0), 0) / total;
-      const max = Math.max(...results.map(r => r.score || 0));
-      const outOf = results[0].total || 50;
+      const avg = results.reduce((a, r) => a + mk(r), 0) / total;
+      const max = Math.max(...results.map(mk));
       $('stAvg').textContent = avg.toFixed(1);
-      $('stMax').textContent = max + '/' + outOf;
+      $('stMax').textContent = max + '/' + tm(results[0]);
     } else {
       $('stAvg').textContent = '–';
       $('stMax').textContent = '–';
     }
 
     const q = $('search').value.trim().toLowerCase();
-    let list = results.filter(r => (r.name || '').toLowerCase().includes(q) && ($('elFilter').value === 'all' || r.elective === $('elFilter').value));
+    let list = results.filter(r => (r.name || '').toLowerCase().includes(q));
     const mode = $('sort').value;
-    if (mode === 'score') list.sort((a, b) => (b.score||0) - (a.score||0) || (a.submittedAt||0) - (b.submittedAt||0));
+    if (mode === 'score') list.sort((a, b) => mk(b) - mk(a) || (a.submittedAt||0) - (b.submittedAt||0));
     else if (mode === 'new') list.sort((a, b) => (b.submittedAt||0) - (a.submittedAt||0));
     else list.sort((a, b) => (a.name||'').localeCompare(b.name||''));
 
     if (!list.length) {
-      $('rows').innerHTML = `<tr><td colspan="10" class="empty">${total ? 'No names match your search.' : 'No submissions yet.'}</td></tr>`;
+      $('rows').innerHTML = `<tr><td colspan="6" class="empty">${total ? 'No names match your search.' : 'No submissions yet.'}</td></tr>`;
       return;
     }
     $('rows').innerHTML = list.map((r, i) => {
-      const t = r.total || 50;
-      const pct = Math.round(((r.score || 0) / t) * 100);
+      const t = tm(r);
+      const pct = Math.round((mk(r) / t) * 100);
       const cls = pct >= 70 ? 'pct-hi' : pct >= 50 ? 'pct-mid' : 'pct-lo';
       const when = r.submittedAt ? new Date(r.submittedAt).toLocaleString([], { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '–';
-      const sc = k => { const x = r.subjects && r.subjects[k]; return x ? (x.score + '/' + x.total) : '–'; };
-      const elName = r.elective === 'mathematics' ? 'Mathematics' : r.elective === 'biology' ? 'Biology' : '–';
       return `<tr>
         <td class="rank">${i + 1}</td>
         <td class="name">${esc(r.name)}</td>
-        <td class="pct">${elName}</td>
-        <td class="pct">${sc('english')}</td>
-        <td class="pct">${sc('physics')}</td>
-        <td class="pct">${sc('chemistry')}</td>
-        <td class="pct">${sc(r.elective)}</td>
-        <td class="score ${cls}">${r.score ?? 0}/${t}</td>
+        <td class="pct">${r.score ?? 0}/${r.total || 50}</td>
+        <td class="score ${cls}">${mk(r)}/${t}</td>
         <td class="pct">${pct}%</td>
         <td class="when">${when}</td>
       </tr>`;
